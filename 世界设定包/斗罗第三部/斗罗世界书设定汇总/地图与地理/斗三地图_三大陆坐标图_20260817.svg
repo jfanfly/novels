@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" font-family="'Microsoft YaHei','PingFang SC',sans-serif">
+  <!-- 海洋背景 -->
+  <rect x="0" y="0" width="1000" height="1000" fill="#d7e8ef"/>
+  <!-- 坐标网格 -->
+  <g stroke="#b8d4de" stroke-width="0.5" stroke-dasharray="3 5">
+    <line x1="0" y1="500" x2="1000" y2="500"/>
+    <line x1="500" y1="0" x2="500" y2="1000"/>
+    <line x1="0" y1="250" x2="1000" y2="250"/>
+    <line x1="0" y1="750" x2="1000" y2="750"/>
+    <line x1="250" y1="0" x2="250" y2="1000"/>
+    <line x1="750" y1="0" x2="750" y2="1000"/>
+  </g>
+
+  <!-- 斗灵大陆（北方独立大陆） -->
+  <g>
+    <path d="M640,80 L760,55 L820,120 L810,185 L730,200 L660,160 Z" fill="#efe6cf" stroke="#8a7b52" stroke-width="2"/>
+    <text x="740" y="105" font-size="15" font-weight="bold" fill="#5a4a2a" text-anchor="middle">斗灵大陆</text>
+  </g>
+
+  <!-- 星罗大陆（南方独立大陆） -->
+  <g>
+    <path d="M360,830 L520,805 L640,830 L660,905 L560,950 L420,945 Z" fill="#efe6cf" stroke="#8a7b52" stroke-width="2"/>
+    <text x="510" y="845" font-size="15" font-weight="bold" fill="#5a4a2a" text-anchor="middle">星罗大陆</text>
+  </g>
+
+  <!-- 主大陆：斗罗大陆（日月联邦） -->
+  <g>
+    <path d="M230,340 L320,285 L500,255 L680,285 L780,340 L860,420 L880,500 L855,560 L780,620 L690,660 L560,680 L500,685 L440,660 L350,660 L280,600 L210,500 L190,420 L215,370 Z"
+          fill="#f3ecd6" stroke="#9a8b5f" stroke-width="2.5"/>
+    <text x="500" y="485" font-size="22" font-weight="bold" fill="#7a6b3f" text-anchor="middle" opacity="0.75">斗罗大陆（日月联邦）</text>
+    <!-- 极北冰原 -->
+    <path d="M320,285 L500,255 L680,285 L690,330 L500,315 L310,330 Z" fill="#eef4f8" stroke="#9fc3d6" stroke-width="1.5"/>
+    <!-- 星斗大森林 -->
+    <ellipse cx="590" cy="630" rx="90" ry="48" fill="#c2dc9f" stroke="#7fa35a" stroke-width="1.5" opacity="0.9"/>
+    <!-- 落日森林 -->
+    <ellipse cx="408" cy="400" rx="46" ry="28" fill="#d0e3ac" stroke="#7fa35a" stroke-width="1" opacity="0.9"/>
+  </g>
+
+  <!-- 海神岛（西侧外海） -->
+  <g>
+    <ellipse cx="70" cy="540" rx="30" ry="18" fill="#efe6cf" stroke="#8a7b52" stroke-width="1.5"/>
+  </g>
+
+  <!-- 跨海航线 -->
+  <g stroke="#c08a3e" stroke-width="1.5" stroke-dasharray="6 6" fill="none">
+    <line x1="640" y1="190" x2="740" y2="300"/>
+    <line x1="500" y1="680" x2="500" y2="810"/>
+  </g>
+
+  <!-- 地点标记 -->
+  <g font-size="12.5">
+    <!-- 自然地点 -->
+    <circle cx="500" cy="258" r="7" fill="#2e8b57"/>
+    <text x="500" y="242" text-anchor="middle" font-weight="bold" fill="#1f5c3a">极北之地</text>
+
+    <circle cx="210" cy="400" r="6" fill="#3d9a66"/>
+    <text x="196" y="396" text-anchor="end" fill="#1f5c3a">邪魔森林</text>
+
+    <circle cx="590" cy="630" r="7" fill="#2e8b57"/>
+    <text x="600" y="652" fill="#1f5c3a">星斗大森林</text>
+
+    <circle cx="408" cy="400" r="5" fill="#4aa06f"/>
+    <text x="380" y="388" text-anchor="end" fill="#1f5c3a">落日森林</text>
+
+    <circle cx="330" cy="660" r="6" fill="#7d6b3f"/>
+    <text x="316" y="678" text-anchor="end" fill="#5a4a2a">明斗山脉</text>
+
+    <!-- 秘境 -->
+    <circle cx="392" cy="378" r="5" fill="#8b5cf6"/>
+    <text x="360" y="360" text-anchor="end" fill="#6d28d9">冰火两仪眼</text>
+
+    <circle cx="450" cy="355" r="5" fill="#8b5cf6"/>
+    <text x="450" y="338" text-anchor="middle" fill="#6d28d9">乾坤问情谷</text>
+
+    <!-- 城市 / 学院 -->
+    <circle cx="500" cy="520" r="9" fill="#1f6fb2"/>
+    <text x="478" y="512" text-anchor="end" font-size="14" font-weight="bold" fill="#124f7d">史莱克城</text>
+
+    <circle cx="150" cy="520" r="7" fill="#1f6fb2"/>
+    <text x="138" y="506" text-anchor="end" fill="#124f7d">明都</text>
+
+    <circle cx="880" cy="520" r="6" fill="#1f6fb2"/>
+    <text x="893" y="510" fill="#124f7d">傲来城</text>
+
+    <circle cx="858" cy="555" r="6" fill="#1f6fb2"/>
+    <text x="871" y="570" fill="#124f7d">东海城</text>
+
+    <!-- 势力据点 -->
+    <circle cx="512" cy="542" r="5" fill="#dc2626"/>
+    <text x="512" y="562" text-anchor="middle" fill="#991b1b">传灵塔主塔</text>
+
+    <circle cx="550" cy="500" r="5" fill="#dc2626"/>
+    <text x="562" y="492" fill="#991b1b">唐门据点</text>
+
+    <!-- 帝国 / 独立大陆 -->
+    <circle cx="740" cy="120" r="9" fill="#d97706"/>
+    <text x="740" y="100" text-anchor="middle" font-size="14" font-weight="bold" fill="#92400e">斗灵帝国</text>
+
+    <circle cx="510" cy="880" r="9" fill="#d97706"/>
+    <text x="510" y="905" text-anchor="middle" font-size="14" font-weight="bold" fill="#92400e">星罗帝国（星罗城）</text>
+
+    <circle cx="460" cy="900" r="5" fill="#d97706"/>
+    <text x="440" y="918" text-anchor="end" fill="#92400e">怪物学院</text>
+
+    <!-- 海域 -->
+    <circle cx="70" cy="540" r="6" fill="#0e7490"/>
+    <text x="56" y="536" text-anchor="end" fill="#155e75">海神岛</text>
+
+    <!-- 联邦历史区域 -->
+    <circle cx="300" cy="340" r="5" fill="#9aa5ad"/>
+    <text x="286" y="336" text-anchor="end" fill="#4b5563">天魂故地</text>
+  </g>
+
+  <!-- 方位罗盘 -->
+  <g transform="translate(60,60)">
+    <circle r="32" fill="none" stroke="#5b6b73" stroke-width="1.5"/>
+    <text y="-38" text-anchor="middle" font-size="15" font-weight="bold" fill="#334155">北</text>
+    <text y="46" text-anchor="middle" font-size="13" fill="#334155">南</text>
+    <text x="-42" y="5" text-anchor="middle" font-size="13" fill="#334155">西</text>
+    <text x="42" y="5" text-anchor="middle" font-size="13" fill="#334155">东</text>
+    <path d="M0,-22 L6,8 L0,2 L-6,8 Z" fill="#dc2626"/>
+  </g>
+
+  <!-- 图例 -->
+  <g transform="translate(700,720)">
+    <rect x="0" y="0" width="280" height="240" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" opacity="0.95"/>
+    <text x="14" y="24" font-size="14" font-weight="bold" fill="#1e293b">图例</text>
+    <circle cx="22" cy="52" r="6" fill="#2e8b57"/><text x="38" y="56" font-size="12" fill="#334155">自然地点（森林/冰原/山脉）</text>
+    <circle cx="22" cy="80" r="6" fill="#1f6fb2"/><text x="38" y="84" font-size="12" fill="#334155">城市 / 学院</text>
+    <circle cx="22" cy="108" r="6" fill="#8b5cf6"/><text x="38" y="112" font-size="12" fill="#334155">秘境 / 宝地</text>
+    <circle cx="22" cy="136" r="6" fill="#dc2626"/><text x="38" y="140" font-size="12" fill="#334155">势力据点</text>
+    <circle cx="22" cy="164" r="6" fill="#d97706"/><text x="38" y="168" font-size="12" fill="#334155">帝国（独立大陆）</text>
+    <circle cx="22" cy="192" r="6" fill="#0e7490"/><text x="38" y="196" font-size="12" fill="#334155">海域 / 神祇遗留</text>
+    <text x="14" y="224" font-size="11" fill="#64748b">虚线=跨海航线；坐标=方位参考（0-1000）</text>
+  </g>
+
+  <!-- 标题 -->
+  <text x="500" y="24" text-anchor="middle" font-size="20" font-weight="bold" fill="#1e293b">斗罗大陆 · 三大陆坐标图（斗三《龙王传说》）</text>
+</svg>

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "initializationStatus": "pending",
+  "currentRound": 0,
+  "nextRound": 1,
+  "timeline": "TODO-选择世界与时间段",
+  "worldClock": { "display": "世界日序 0，上午09:00", "worldDay": 0, "period": "上午", "time": "09:00" },
+  "location": "TODO-玩家确认的初始地点",
+  "stage": "TODO-玩家确认的初始阶段",
+  "protagonist": {
+    "name": "TODO-玩家角色名",
+    "gender": "TODO",
+    "ageYears": null,
+    "ageLabel": "TODO",
+    "publicMartialSoul": "TODO",
+    "soulPowerLevel": null,
+    "publicRankText": "TODO",
+    "firstSoulRing": null,
+    "spiritualPowerApprox": null,
+    "companionFormalName": null
+  },
+  "participants": [],
+  "silentFactions": [],
+  "completedSummary": [],
+  "pauseReason": "初始配置未完成，等待玩家确定开局。",
+  "nextEntry": { "label": "TODO-开局入口", "targetClock": "世界日序 0，上午09:00", "targetWorldDay": 0, "description": "TODO-玩家确认的入口" },
+  "longTermAuthorization": "无；未取得玩家授权。",
+  "outputPreference": "场景结束给出可知行动方向，允许自由输入。",
+  "protocolStatus": "新局尚未开始；第 1 回合起保存完整协议与提交记录。",
+  "publicFacts": []
+}

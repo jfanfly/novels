@@ -1,0 +1,13 @@
+[
+  {
+    "name": "示例势力",
+    "displayName": "示例势力",
+    "type": "faction",
+    "multiOrg": false,
+    "uids": [],
+    "activeUids": [],
+    "privateFiles": ["示例势力"],
+    "promptPrivateFiles": ["示例势力"],
+    "promptKnowledgeLevels": ["L0", "L1"]
+  }
+]

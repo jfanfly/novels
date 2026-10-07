@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "round": 1,
+  "status": "awaiting_player",
+  "worldClock": "世界日序 0，上午09:00",
+  "windowStart": null,
+  "windowEndLimit": null,
+  "pauseReason": "未配置新局，等待玩家确定开局。",
+  "sceneContinuationRef": null,
+  "sceneContinuationSha256": null,
+  "protagonistAuthorization": { "status": "not_applicable", "verbatimInput": "", "authorizedActions": [], "unresolvedChoices": [], "prohibitedInferences": [] },
+  "participants": []
+}

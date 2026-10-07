@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "statusValues": ["open", "paused", "closed"],
+  "characters": []
+}

@@ -1,0 +1,28 @@
+# Personal playthroughs (includes all runtime and audit records)
+/本地周目/
+/当前周目/
+/存档/
+/历史归档/
+/版本记录/
+**/维护备份/
+**/重建提示词/
+**/交互/待提交/
+**/交互/已提交/
+**/交互/待派发/
+**/交互/回执/
+**/交互/反馈/
+**/小说正文/
+**/世界快报/
+**/世界公告/
+
+# Editor and OS output
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+~$*
+*.log
+.env
+.env.*
+!.env.example

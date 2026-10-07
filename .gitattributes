@@ -1,0 +1,5 @@
+# Preserve bytes; runtime audits use SHA256 of file contents.
+* -text
+*.png binary
+*.jpg binary
+*.jpeg binary
