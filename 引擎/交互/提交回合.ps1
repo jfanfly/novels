@@ -6,6 +6,7 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot '状态工具.ps1')
+. (Join-Path $PSScriptRoot '回合文件工具.ps1')
 $roundTag = '{0:D3}' -f $Round
 $stageRoot = Join-Path $PSScriptRoot "待提交\第${roundTag}回合"
 $manifestPath = Join-Path $stageRoot '提交清单.json'
@@ -49,6 +50,7 @@ function Copy-TreeWithRobocopy {
 }
 
 $committed = $false
+$keepRollback = $false
 $writtenRelativePaths = [System.Collections.Generic.List[string]]::new()
 try {
     $excludeDirs = @(
@@ -61,6 +63,7 @@ try {
     foreach ($file in Get-ChildItem -LiteralPath $stageRoot -Recurse -File | Where-Object { $_.FullName -ne $manifestPath }) {
         $relative = $file.FullName.Substring($stageRoot.Length).TrimStart('\')
         if ($supportSet.Contains($relative)) { continue }
+        if ($relative -eq '交互\提交记录.json') { throw '提交记录由整体提交维护，不能从提交包写入。' }
         $destination = Join-Path $candidate $relative
         New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
         Copy-Item -LiteralPath $file.FullName -Destination $destination -Force
@@ -104,6 +107,7 @@ try {
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $candidate '重建提示词') -Recurse -File) {
         [void]$relativeSet.Add($file.FullName.Substring($candidate.Length).TrimStart('\'))
     }
+    $removedFiles = @(Get-RoundPromptRemovals $projectRoot $candidate)
     $stagedFiles = @(
         $relativeSet | Sort-Object | ForEach-Object {
             $fullPath = Join-Path $candidate $_
@@ -116,6 +120,9 @@ try {
         }
     )
     $commitLogPath = Join-Path $candidate '交互\提交记录.json'
+    if ((Get-FileHash -LiteralPath $commitLogPath).Hash -ne (Get-FileHash -LiteralPath (Join-Path $projectRoot '交互\提交记录.json')).Hash) {
+        throw '提交包不能改写历史提交记录。'
+    }
     $commitLog = Get-Content -LiteralPath $commitLogPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if (@($commitLog.commits | Where-Object { [int]$_.round -eq $Round }).Count -gt 0) { throw "提交记录已存在第${Round}回合。" }
     $commitEntry = [ordered]@{
@@ -124,9 +131,10 @@ try {
         targetStateSha256 = $targetStateHash
         committedAtUtc = [DateTime]::UtcNow.ToString('o')
         stagedFiles = $stagedFiles
+        removedFiles = $removedFiles
     }
     $newCommits = @($commitLog.commits) + @($commitEntry)
-    $existingRepairs = if ($commitLog.PSObject.Properties.Name -contains 'repairs') { @($commitLog.repairs) } else { @() }
+    $existingRepairs = @($commitLog.repairs | Where-Object { $null -ne $_ })
     $newCommitLog = [ordered]@{ schemaVersion = 1; requiredFromRound = [int]$commitLog.requiredFromRound; commits = $newCommits; repairs = $existingRepairs }
     [System.IO.File]::WriteAllText($commitLogPath, (($newCommitLog | ConvertTo-Json -Depth 12) + "`n"), [System.Text.UTF8Encoding]::new($false))
 
@@ -135,24 +143,7 @@ try {
     # 写入集已在上面建立；这里只补上无法自登记的提交记录本身。
     [void]$relativeSet.Add('交互\提交记录.json')
 
-    foreach ($relative in @($relativeSet | Where-Object { $_ -ne '当前状态.json' } | Sort-Object)) {
-        $source = Join-Path $candidate $relative
-        $destination = Join-Path $projectRoot $relative
-        $backup = Join-Path $rollback $relative
-        if (Test-Path -LiteralPath $destination) {
-            New-Item -ItemType Directory -Path (Split-Path -Parent $backup) -Force | Out-Null
-            Copy-Item -LiteralPath $destination -Destination $backup -Force
-        }
-        New-Item -ItemType Directory -Path (Split-Path -Parent $destination) -Force | Out-Null
-        Copy-Item -LiteralPath $source -Destination $destination -Force
-        $writtenRelativePaths.Add($relative)
-    }
-
-    $stateBackup = Join-Path $rollback '当前状态.json'
-    Copy-Item -LiteralPath $liveStatePath -Destination $stateBackup -Force
-    Copy-Item -LiteralPath $candidateStatePath -Destination $liveStatePath -Force
-    $writtenRelativePaths.Add('当前状态.json')
-
+    Publish-RoundFiles $projectRoot $candidate $rollback $relativeSet $removedFiles $writtenRelativePaths
     & (Join-Path $projectRoot '一致性检查.ps1')
     $committed = $true
 
@@ -165,18 +156,11 @@ try {
 }
 catch {
     if (-not $committed -and $writtenRelativePaths.Count -gt 0) {
-        foreach ($relative in @($writtenRelativePaths | Sort-Object -Descending)) {
-            $destination = Join-Path $projectRoot $relative
-            $backup = Join-Path $rollback $relative
-            if (Test-Path -LiteralPath $backup) {
-                Copy-Item -LiteralPath $backup -Destination $destination -Force
-            } elseif (Test-Path -LiteralPath $destination) {
-                Remove-Item -LiteralPath $destination -Force
-            }
-        }
+        try { Restore-RoundFiles $projectRoot $rollback $writtenRelativePaths }
+        catch { $keepRollback = $true; throw }
     }
     throw
 }
 finally {
-    Remove-VerifiedTemp -Path $tempWork
+    if (!$keepRollback) { Remove-VerifiedTemp -Path $tempWork }
 }

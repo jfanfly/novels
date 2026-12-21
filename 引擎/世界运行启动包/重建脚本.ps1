@@ -21,6 +21,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) '交互\会话工具.ps1')
 
 # ---------- 1. 读世界书，建 uid -> 条目 索引 ----------
 if (-not (Test-Path -LiteralPath $WorldBookJson)) { throw "找不到世界书: $WorldBookJson（请确认路径）" }
@@ -180,9 +181,10 @@ $setting
             } else {
                 "你是「$($f.Name)」势力的决策者。只对本势力负责。"
             }
-            $promptPrivateNames = if ($f.PSObject.Properties.Name -contains 'promptPrivateFiles' -and @($f.promptPrivateFiles).Count -gt 0) { @($f.promptPrivateFiles) } else { @($f.PrivateFiles) }
+            $scope = Get-EffectiveAgentScope $f
+            $promptPrivateNames = $scope.privateFiles
             if ($CompactFactionPrompts) {
-                $activeUids = if ($f.PSObject.Properties.Name -contains 'activeUids') { @($f.activeUids) } else { @($f.uids) }
+                $activeUids = $scope.activeUids
                 $activeLookup = @{}
                 foreach ($uid in $activeUids) { $activeLookup[[int]$uid] = $true }
                 $compactSetting = ($activeUids | ForEach-Object { Get-Uid $_ }) -join "`n`n"

@@ -15,6 +15,14 @@ function Read-CurrentState {
     if ([int]$state.nextRound -ne ([int]$state.currentRound + 1)) { throw '当前状态 nextRound 必须等于 currentRound + 1。' }
     if ([string]::IsNullOrWhiteSpace([string]$state.worldClock.display)) { throw '当前状态缺少世界时钟。' }
     if ([string]::IsNullOrWhiteSpace([string]$state.location)) { throw '当前状态缺少地点。' }
+    $clock = $state.worldClock
+    $parts = [regex]::Match([string]$clock.time,'^([01]?\d|2[0-3]):[0-5]\d$')
+    if (!$parts.Success -or [string]$clock.worldDay -notmatch '^\d+$' -or
+        $clock.period -notin @('上午','下午') -or
+        ($clock.period -eq '上午') -ne ([int]$parts.Groups[1].Value -lt 12) -or
+        ($clock.display -replace ' ','') -cne "世界日序$($clock.worldDay)，$($clock.period)$($clock.time)") {
+        throw '当前状态世界时钟与数值字段不一致。'
+    }
     return $state
 }
 
@@ -134,4 +142,45 @@ function Get-GeneratedAwaitingPlanJson {
         participants = @()
     }
     return (($plan | ConvertTo-Json -Depth 8) + "`n")
+}
+
+function Assert-StateProjections {
+    param($State, [string]$ProjectRoot, [string]$Handoff, [string]$WorldState)
+    $digest = Get-Utf8Sha256 (Join-Path $ProjectRoot '当前状态.json')
+    $expected = @(
+        (Get-GeneratedHandoffText $State $digest)
+        (Get-GeneratedPublicStateText $State $digest)
+    )
+    $paths = @($Handoff,$WorldState)
+    for ($i=0; $i -lt 2; $i++) {
+        $text = Get-Content -LiteralPath $paths[$i] -Raw -Encoding UTF8
+        if (($text -replace "`r`n","`n").TrimEnd("`r","`n") -cne ($expected[$i] -replace "`r`n","`n").TrimEnd("`r","`n")) {
+            throw "自动摘要与当前状态不一致，请重新生成：$($paths[$i])"
+        }
+    }
+}
+
+# 生成器和检查器都从同一断点核对计划，绝不从 Markdown 反推时钟。
+function Get-VerifiedPlanScene {
+    param($State, $Plan, [string]$ProjectRoot)
+    if ([int]$Plan.schemaVersion -ne 1 -or [int]$Plan.round -ne [int]$State.nextRound -or
+        [string]$Plan.worldClock -cne [string]$State.worldClock.display) { throw '任务计划回合或时钟与当前状态不一致。' }
+    $ref = $State.currentScene
+    if ([string]$Plan.sceneContinuationRef -ne [string]$ref.continuationPath -or
+        [string]$Plan.sceneContinuationSha256 -ne [string]$ref.continuationSha256) { throw '任务计划场景引用或哈希与当前状态不一致。' }
+    if ($null -eq $ref) {
+        if ($State.PSObject.Properties.Name -contains 'currentScene') { throw '无续接时应省略 currentScene。' }
+        return
+    }
+    if ($ref.continuationPath -ne '交互\当前场景续接.json' -or [string]::IsNullOrWhiteSpace($ref.sceneId)) { throw '当前场景续接引用无效。' }
+    $path = Join-Path $ProjectRoot $ref.continuationPath
+    if ((Get-Utf8Sha256 $path) -ne $ref.continuationSha256) { throw '当前场景续接哈希不一致。' }
+    $scene = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ([int]$scene.schemaVersion -ne 1 -or $scene.sceneId -ne $ref.sceneId -or $scene.status -ne $ref.status -or
+        $scene.worldClock -ne $State.worldClock.display -or $scene.location -ne $State.location) { throw '当前场景续接与断点不一致。' }
+    if (($scene.PSObject.Properties.Name -contains 'roundCompleted' -and $scene.roundCompleted -ne $State.currentRound) -or
+        ($scene.PSObject.Properties.Name -contains 'nextRound' -and $scene.nextRound -ne $State.nextRound)) {
+        throw '场景续接回合与断点不一致。'
+    }
+    return $scene
 }

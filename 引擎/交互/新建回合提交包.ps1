@@ -41,7 +41,7 @@ foreach ($relativePath in @(
 
 # 提交包自带最小运行环境，回合内工具从包内读写，不触碰现役账本。
 $supportFiles = [System.Collections.Generic.List[string]]::new()
-foreach ($relativePath in @('Agent配置.json','会话交接.md','世界状态.md','交互\任务计划模板.json','交互\势力回执模板.md','交互\小说复核模板.md')) {
+foreach ($relativePath in @('Agent配置.json','会话交接.md','世界状态.md','交互\任务计划模板.json','交互\势力回执模板.md','交互\定向反馈模板.md','交互\小说复核模板.md')) {
     Copy-ToStage -RelativePath $relativePath
     $supportFiles.Add($relativePath)
 }

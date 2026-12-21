@@ -11,6 +11,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path -Parent $PSScriptRoot) '交互\会话工具.ps1')
 $errors = [System.Collections.Generic.List[string]]::new()
 
 foreach ($required in @($WorldBookJson, $AgentConfig, $WorldState, $Handoff, $PrivateDir, $PromptDir)) {
@@ -63,7 +64,7 @@ foreach ($agent in $agents) {
             $assignedPrivateFiles[$privateName] = $agent.name
         }
     }
-    $promptPrivateNames = if ($agent.PSObject.Properties.Name -contains 'promptPrivateFiles' -and @($agent.promptPrivateFiles).Count -gt 0) { @($agent.promptPrivateFiles) } else { @($agent.privateFiles) }
+    $promptPrivateNames = (Get-EffectiveAgentScope $agent).privateFiles
     foreach ($viewName in $promptPrivateNames) {
         $viewPath = Join-Path $PrivateDir ($viewName + '.md')
         if (-not (Test-Path -LiteralPath $viewPath)) { $errors.Add("$($agent.name) 缺失提示词私有视图: $viewPath") }
@@ -97,15 +98,13 @@ Get-ChildItem -LiteralPath $PromptDir -File -Filter '*.md' | ForEach-Object {
 
 $publicState = Get-Content -LiteralPath $WorldState -Raw -Encoding UTF8
 
-$handoffText = Get-Content -LiteralPath $Handoff -Raw -Encoding UTF8
-$stateRoundMatch = [regex]::Match($publicState, '时间刻度：第\s*(\d+)\s*回合')
-$handoffRoundMatch = [regex]::Match($handoffText, '当前时间：第\s*(\d+)\s*回合')
-if (-not $stateRoundMatch.Success -or -not $handoffRoundMatch.Success) {
-    $errors.Add('无法读取世界状态或会话交接中的当前回合号')
-} elseif ($stateRoundMatch.Groups[1].Value -ne $handoffRoundMatch.Groups[1].Value) {
-    $errors.Add("会话交接回合号与世界状态不一致: $($handoffRoundMatch.Groups[1].Value) / $($stateRoundMatch.Groups[1].Value)")
-} elseif ([int]$stateRoundMatch.Groups[1].Value -gt 0) {
-    $roundFileId = '{0:D3}' -f [int]$stateRoundMatch.Groups[1].Value
+# 从状态核对两份只读投影，避免依赖摘要标题或排版。
+. (Join-Path (Split-Path -Parent $PSScriptRoot) '交互\状态工具.ps1')
+$stateRoot = Split-Path -Parent (Resolve-Path -LiteralPath $WorldState).ProviderPath
+$currentState = Read-CurrentState -ProjectRoot $stateRoot
+Assert-StateProjections $currentState $stateRoot $Handoff $WorldState
+if ([int]$currentState.currentRound -gt 0) {
+    $roundFileId = '{0:D3}' -f [int]$currentState.currentRound
     $latestBrief = Get-ChildItem -LiteralPath (Join-Path (Split-Path $WorldState -Parent) '世界快报') -File -Filter ("第${roundFileId}回合_*.md")
     $latestNovel = Get-ChildItem -LiteralPath (Join-Path (Split-Path $WorldState -Parent) '小说正文') -File -Filter ("第${roundFileId}章_*.md")
     # 场景回合必须双轨；只有显式标注生活周的压缩回合允许两者同时不存在。
@@ -113,17 +112,6 @@ if (-not $stateRoundMatch.Success -or -not $handoffRoundMatch.Success) {
     if (-not $latestBrief -and -not $isQuietWeek) { $errors.Add("缺失第${roundFileId}回合世界快报") }
     if (-not $latestNovel -and -not $isQuietWeek) { $errors.Add("缺失第${roundFileId}章小说正文") }
     if ($isQuietWeek -and ($latestBrief -xor $latestNovel)) { $errors.Add("第${roundFileId}回合双轨输出只有一份") }
-}
-
-# 公共广播与恢复摘要采用同一世界时钟。
-$clockMatch = [regex]::Match($publicState, '(?m)^-\s*世界时钟：(?<clock>[^\r\n]+)')
-$handoffClockMatch = [regex]::Match($handoffText, '(?m)^-\s*世界时钟：(?<clock>[^\r\n]+)')
-if (-not $clockMatch.Success -or -not $handoffClockMatch.Success) {
-    $errors.Add('世界状态或会话交接缺少世界时钟')
-} else {
-    $stateClock = $clockMatch.Groups['clock'].Value.Trim().TrimEnd('。')
-    $handoffClock = $handoffClockMatch.Groups['clock'].Value.Trim().TrimEnd('。')
-    if ($stateClock -ne $handoffClock) { $errors.Add("世界时钟不一致: 状态=$stateClock / 交接=$handoffClock") }
 }
 
 if ($errors.Count -gt 0) {

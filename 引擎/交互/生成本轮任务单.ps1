@@ -25,34 +25,24 @@ if ([string]$protagonistAuthorization.status -eq 'player_authorized') {
     if (@($protagonistAuthorization.prohibitedInferences).Count -eq 0) { throw '涉及玩家主角的封存计划必须列出禁止推断项。' }
 }
 
-$currentStatePath = Join-Path $projectRoot '当前状态.json'
-$currentState = Get-Content -LiteralPath $currentStatePath -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($currentState.PSObject.Properties.Name -contains 'currentScene') {
-    if ([string]$plan.sceneContinuationRef -ne [string]$currentState.currentScene.continuationPath -or
-        [string]$plan.sceneContinuationSha256 -ne [string]$currentState.currentScene.continuationSha256) {
-        throw '封存计划没有引用现役当前场景续接摘要及其哈希。'
-    }
-    $continuationPath = Join-Path $projectRoot ([string]$plan.sceneContinuationRef)
-    if (-not (Test-Path -LiteralPath $continuationPath)) { throw '当前场景续接摘要不存在。' }
-    if ((Get-FileHash -LiteralPath $continuationPath -Algorithm SHA256).Hash -ne [string]$plan.sceneContinuationSha256) { throw '当前场景续接摘要哈希已变化，须重新封存计划。' }
-}
-
-$handoff = Get-Content -LiteralPath (Join-Path $projectRoot '会话交接.md') -Raw -Encoding UTF8
-$roundMatch = [regex]::Match($handoff, '当前时间：第\s*(\d+)\s*回合已完成')
-$clockMatch = [regex]::Match($handoff, '(?m)^-\s*世界时钟：([^\r\n]+)')
-if (-not $roundMatch.Success -or -not $clockMatch.Success) { throw '会话交接缺少可核对的已完成回合或世界时钟。' }
-if ([int]$plan.round -ne ([int]$roundMatch.Groups[1].Value + 1)) { throw '任务计划回合号与会话交接的下一回合不符。' }
-if ([string]$plan.worldClock -ne $clockMatch.Groups[1].Value.Trim().TrimEnd('。')) { throw '任务计划世界时钟与会话交接不符。' }
+. (Join-Path $PSScriptRoot '状态工具.ps1')
+$currentState = Read-CurrentState $projectRoot
+$null = Get-VerifiedPlanScene $currentState $plan $projectRoot
+Assert-StateProjections $currentState $projectRoot (Join-Path $projectRoot '会话交接.md') (Join-Path $projectRoot '世界状态.md')
 foreach ($field in @('windowStart','windowEndLimit')) {
     if ([string]::IsNullOrWhiteSpace([string]$plan.$field)) { throw "封存计划缺少 $field。" }
 }
 $startMinute = ConvertTo-WorldMinute ([string]$plan.windowStart)
 $endMinute = ConvertTo-WorldMinute ([string]$plan.windowEndLimit)
+if ($startMinute -lt (ConvertTo-WorldMinute $currentState.worldClock.display)) { throw '行动窗口早于当前断点。' }
 if ($endMinute -lt $startMinute) { throw '行动窗口结束早于开始。' }
 
 $config = @((Get-AgentConfiguration -ProjectRoot $projectRoot).All)
 $allowed = @{}
-foreach ($agent in $config) { $allowed[[string]$agent.name] = $true }
+foreach ($agent in $config) {
+    if ($allowed.ContainsKey([string]$agent.name)) { throw "主体名称不唯一：$($agent.name)" }
+    $allowed[[string]$agent.name] = $true
+}
 $agentConfig = @{}
 foreach ($agent in $config) { $agentConfig[[string]$agent.name] = $agent }
 $messageLedger = Read-InteractionJson (Join-Path $PSScriptRoot '消息账本.json') 'messages'
@@ -91,7 +81,7 @@ foreach ($participant in $participants) {
     }
     $level = [regex]::Match([string]$participant.knowledgeNode, '^L[0-4]').Value
     if (-not $level) { throw "$agentName 的知情节点必须以 L0—L4 开头。" }
-    $configuredLevels = if ($agentConfig[$agentName].PSObject.Properties.Name -contains 'promptKnowledgeLevels') { @($agentConfig[$agentName].promptKnowledgeLevels) } else { @() }
+    $configuredLevels = (Get-EffectiveAgentScope $agentConfig[$agentName]).knowledgeLevels
     if ($configuredLevels.Count -gt 0 -and $level -notin $configuredLevels) { throw "$agentName 当前提示词未授权 $level；须先制作授权视图、重建提示词并使用新隔离会话。" }
     $observations = @($participant.observations)
     if ($observations.Count -eq 0) { throw "$agentName 没有附来源的可观察事实。" }
@@ -130,6 +120,7 @@ foreach ($participant in $participants) {
     $scopeHash = Get-AgentScopeSha256 -AgentConfig $agentConfig[$agentName]
     $requestedSessionId = if ($participant.PSObject.Properties.Name -contains 'sessionId') { [string]$participant.sessionId } else { '' }
     $activeForAgent = @($registry.sessions | Where-Object { $_.agent -eq $agentName -and $_.state -eq 'active' })
+    if ($activeForAgent.Count -gt 1) { throw "$agentName 存在多个 active 会话，停止派发。" }
     $eligible = @($activeForAgent | Where-Object { Test-ReusableAgentSession -Session $_ -AgentName $agentName -Epoch ([int]$version.epoch) -ScopeSha256 $scopeHash })
     if (-not [string]::IsNullOrWhiteSpace($requestedSessionId)) {
         $eligible = @($eligible | Where-Object { $_.instanceId -eq $requestedSessionId })
